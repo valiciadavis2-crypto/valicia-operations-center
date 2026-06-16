@@ -7,6 +7,7 @@
     "start": "npx serve .",
     "dev": "npx serve .",
     "validate": "node scripts/validate_phase5.js",
+    "validate:vite": "node scripts/validate_date_helpers.mjs && node scripts/validate_storage_helpers.mjs && node scripts/validate_supabase_client_helpers.mjs && node scripts/validate_auth_helpers.mjs && node scripts/validate_notifications_helpers.mjs && node scripts/validate_ui_helpers.mjs && node scripts/validate_opportunities_helpers.mjs && node scripts/validate_ai_helpers.mjs && node scripts/build_vite_scaffold.js && node scripts/validate_vite_scaffold.js",
     "daily:discovery": "node scripts/daily_opportunity_discovery.js",
     "build": "node scripts/build_static.js",
     "preview": "npx serve dist"

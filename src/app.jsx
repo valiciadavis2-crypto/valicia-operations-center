@@ -6,6 +6,8 @@ const configKey = "vshr-supabase-config";
 const demoDataKey = "vshr-data";
 const governmentDataKey = "vshr-government-data";
 const fundingDataKey = "vshr-funding-data";
+const sharedDateModulePath = "./src/shared/date/index.js";
+let sharedDateModulePromise = null;
 
 const defaultSettings = {
   business_name: "V Solutions LLC",
@@ -174,134 +176,6 @@ const cityOfMontgomeryOpenGovUrl = "https://procurement.opengov.com/portal/montg
 const cityOfMontgomeryBidsInfoUrl = "https://www.montgomeryal.gov/Home/Components/RFP/RFP/1192/160";
 const samGovOpportunitiesApiUrl = "https://api.sam.gov/opportunities/v2/search";
 const samGovApiKeyStorageKey = "valicia-sam-gov-api-key";
-
-const developerTestOpportunityDiscoveryMock = [
-  {
-    id: "disc-1",
-    title: "HR Policy Review and Employee Handbook Update",
-    agency: "City of Montgomery",
-    due_date: "2026-06-28",
-    opportunity_url: "https://www.montgomeryal.gov/mock/procurement/hr-policy-review",
-    category: "HR consulting",
-    description: "Review existing personnel policies, recommend compliance updates, and deliver an updated employee handbook draft for a small municipal department.",
-    estimated_value: 18000,
-    date_found: today,
-    source: "City of Montgomery opportunities",
-    naics: "541612",
-    local: true,
-    fits_existing_naics: true,
-    estimated_upfront_capital: 450,
-    can_leverage_subcontractors: true,
-    can_leverage_suppliers: false,
-    full_time_manageable: true,
-    complexity: "Low",
-    staffing_needs: "Owner-led with optional legal review subcontractor.",
-    equipment_needs: "Laptop, document tools, and secure file storage already available.",
-    supply_needs: "No material supplies required.",
-    likelihood_of_subcontracting: "Moderate",
-    likelihood_of_supplier_use: "Low"
-  },
-  {
-    id: "disc-2",
-    title: "Small Business Vendor Outreach Coordination",
-    agency: "Montgomery County",
-    due_date: "2026-07-03",
-    opportunity_url: "https://www.mc-ala.org/mock/purchasing/vendor-outreach",
-    category: "Administrative services",
-    description: "Coordinate vendor outreach, maintain a contact list, schedule information sessions, and prepare weekly participation reports for county procurement staff.",
-    estimated_value: 12500,
-    date_found: today,
-    source: "Montgomery County opportunities",
-    naics: "541611",
-    local: true,
-    fits_existing_naics: true,
-    estimated_upfront_capital: 300,
-    can_leverage_subcontractors: true,
-    can_leverage_suppliers: true,
-    full_time_manageable: true,
-    complexity: "Low",
-    staffing_needs: "Part-time coordination; subcontract admin support can be added if volume rises.",
-    equipment_needs: "No special equipment.",
-    supply_needs: "Possible low-cost printing or meeting supplies.",
-    likelihood_of_subcontracting: "Moderate",
-    likelihood_of_supplier_use: "Moderate"
-  },
-  {
-    id: "disc-3",
-    title: "Training Room Supplies and Workshop Logistics",
-    agency: "State of Alabama Department of Human Resources",
-    due_date: "2026-07-10",
-    opportunity_url: "https://procurement.alabama.gov/mock/training-logistics",
-    category: "Supply and coordination",
-    description: "Provide workshop supply kits, coordinate delivery, confirm room setup, and manage post-session materials inventory for regional training sessions.",
-    estimated_value: 22000,
-    date_found: today,
-    source: "Alabama procurement opportunities",
-    naics: "561110",
-    local: false,
-    fits_existing_naics: true,
-    estimated_upfront_capital: 1800,
-    can_leverage_subcontractors: true,
-    can_leverage_suppliers: true,
-    full_time_manageable: true,
-    complexity: "Moderate",
-    staffing_needs: "Owner coordination with local delivery or print supplier support.",
-    equipment_needs: "No owned equipment required if delivery is outsourced.",
-    supply_needs: "Printed materials, folders, labels, and workshop kits purchased after award or deposit.",
-    likelihood_of_subcontracting: "Moderate",
-    likelihood_of_supplier_use: "High"
-  },
-  {
-    id: "disc-4",
-    title: "Records Cleanup and Administrative Process Mapping",
-    agency: "City of Montgomery",
-    due_date: "2026-07-18",
-    opportunity_url: "https://www.montgomeryal.gov/mock/procurement/records-process-mapping",
-    category: "Administrative services",
-    description: "Document a small department's records workflow, identify process gaps, and produce a cleanup plan with templates and tracking recommendations.",
-    estimated_value: 9500,
-    date_found: today,
-    source: "City of Montgomery opportunities",
-    naics: "541611",
-    local: true,
-    fits_existing_naics: true,
-    estimated_upfront_capital: 250,
-    can_leverage_subcontractors: false,
-    can_leverage_suppliers: false,
-    full_time_manageable: true,
-    complexity: "Low",
-    staffing_needs: "Owner-led consulting project.",
-    equipment_needs: "No special equipment.",
-    supply_needs: "No material supplies required.",
-    likelihood_of_subcontracting: "Low",
-    likelihood_of_supplier_use: "Low"
-  },
-  {
-    id: "disc-5",
-    title: "County Facilities Janitorial Services - Multiple Buildings",
-    agency: "Montgomery County",
-    due_date: "2026-06-24",
-    opportunity_url: "https://www.mc-ala.org/mock/purchasing/janitorial-buildings",
-    category: "Facilities services",
-    description: "Provide recurring janitorial services across multiple county facilities, including labor, cleaning equipment, supplies, insurance, and backup coverage.",
-    estimated_value: 150000,
-    date_found: today,
-    source: "Montgomery County opportunities",
-    naics: "561720",
-    local: true,
-    fits_existing_naics: false,
-    estimated_upfront_capital: 6500,
-    can_leverage_subcontractors: true,
-    can_leverage_suppliers: true,
-    full_time_manageable: false,
-    complexity: "High",
-    staffing_needs: "Payroll-heavy recurring coverage across multiple sites.",
-    equipment_needs: "Cleaning equipment, chemicals, carts, and backup inventory.",
-    supply_needs: "High recurring supply need.",
-    likelihood_of_subcontracting: "High",
-    likelihood_of_supplier_use: "High"
-  }
-];
 
 const revenueChannels = [];
 
@@ -555,6 +429,21 @@ function currentDate() {
 function currentDateTime() {
   return new Date().toLocaleString();
 }
+
+function loadSharedDateModule() {
+  if (window.ValiciaDate) return Promise.resolve(window.ValiciaDate);
+  if (!sharedDateModulePromise) {
+    sharedDateModulePromise = Function("path", "return import(path)")(sharedDateModulePath)
+      .then(module => {
+        window.ValiciaDate = module;
+        return module;
+      })
+      .catch(() => null);
+  }
+  return sharedDateModulePromise;
+}
+
+loadSharedDateModule();
 
 function makeSupabase(config) {
   const supabaseUrl = normalizeSupabaseUrl(config.supabase_url);
@@ -863,6 +752,15 @@ function addDays(dateText, days) {
   return date.toISOString().slice(0, 10);
 }
 
+function sharedAddDays(dateText, days) {
+  return typeof window.ValiciaDate?.addDays === "function" ? window.ValiciaDate.addDays(dateText, days) : addDays(dateText, days);
+}
+
+function sharedCurrentDate(dateText = today) {
+  const date = new Date(`${dateText}T00:00:00`);
+  return typeof window.ValiciaDate?.currentDate === "function" ? window.ValiciaDate.currentDate(date) : dateText;
+}
+
 function addBusinessDays(dateText, days) {
   const date = new Date(`${dateText}T00:00:00`);
   let added = 0;
@@ -888,6 +786,10 @@ function dueLabel(dateText) {
   if (days === 0) return "Due today";
   if (days === 1) return "Due tomorrow";
   return `${days} day(s) left`;
+}
+
+function sharedDueLabel(dateText) {
+  return typeof window.ValiciaDate?.dueLabel === "function" ? window.ValiciaDate.dueLabel(dateText, today) : dueLabel(dateText);
 }
 
 function arrayToLines(items = []) {
@@ -1508,7 +1410,7 @@ function App() {
       client_id: clientId,
       invoice_number: invoiceNumber,
       invoice_date: today,
-      due_date: addDays(today, 15),
+      due_date: sharedAddDays(today, 15),
       billing_period_start: selected.map(item => item.service_date).sort()[0],
       billing_period_end: selected.map(item => item.service_date).sort().slice(-1)[0],
       status: "Draft",
@@ -1569,7 +1471,7 @@ function App() {
 
   const runAutomations = async () => {
     const overdueInvoices = data.invoices.filter(item => !["Paid", "Cancelled", "Overdue"].includes(item.status) && item.due_date && item.due_date < today);
-    const upcomingRenewals = data.clients.filter(client => client.contract_end_date && client.contract_end_date >= today && client.contract_end_date <= addDays(today, 60));
+    const upcomingRenewals = data.clients.filter(client => client.contract_end_date && client.contract_end_date >= today && client.contract_end_date <= sharedAddDays(today, 60));
 
     if (!realMode) {
       updateDemo({
@@ -1674,7 +1576,7 @@ function App() {
       governmentData,
       fundingData
     };
-    downloadText(`v-solutions-hr-os-backup-${today}.json`, JSON.stringify(backup, null, 2), "application/json");
+    downloadText(`v-solutions-hr-os-backup-${sharedCurrentDate(today)}.json`, JSON.stringify(backup, null, 2), "application/json");
   };
 
   const metrics = useMemo(() => {
@@ -2426,7 +2328,7 @@ function UniversalOpportunityEngine({ data, governmentData, fundingData, setPage
             <td>{item.source}</td>
             <td>{amount(item.estimated_value)}</td>
             <td><span className={Number(item.fit_score || 0) >= 80 ? "badge success" : "badge"}>{item.fit_score}%</span></td>
-            <td>{item.deadline || "No deadline"}{item.deadline && <><br /><span className="muted">{dueLabel(item.deadline)}</span></>}</td>
+            <td>{item.deadline || "No deadline"}{item.deadline && <><br /><span className="muted">{sharedDueLabel(item.deadline)}</span></>}</td>
             <td><span className="badge warn">{item.status}</span></td>
             <td>{item.next_action}</td>
             <td>{(item.required_documents || []).slice(0, 3).join(", ")}{(item.required_documents || []).length > 3 ? "..." : ""}</td>
